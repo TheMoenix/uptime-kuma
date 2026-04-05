@@ -108,6 +108,24 @@ class Teams extends NotificationProvider {
             });
         }
 
+        if (status === UP && heartbeatJSON?.lastDownTime) {
+            const wentOffline = new Date(heartbeatJSON.lastDownTime).toLocaleString("en-US", {
+                timeZone: heartbeatJSON.timezone || "UTC",
+            });
+            facts.push({
+                title: "Went Offline",
+                value: wentOffline + (heartbeatJSON.timezone ? ` (${heartbeatJSON.timezone})` : ""),
+            });
+
+            const downtimeSeconds = Math.floor(
+                (new Date(heartbeatJSON.time).getTime() - new Date(heartbeatJSON.lastDownTime).getTime()) / 1000
+            );
+            facts.push({
+                title: "Downtime Duration",
+                value: this.formatDuration(downtimeSeconds),
+            });
+        }
+
         const payloadBody = [
             {
                 type: "Container",
@@ -238,6 +256,31 @@ class Teams extends NotificationProvider {
 
         return this._sendNotification(webhookUrl, payload);
     };
+
+    /**
+     * Format duration as human-readable string (e.g., "1h 23m", "45m 30s")
+     * @param {number} timeInSeconds The time in seconds to format a duration for
+     * @returns {string} The formatted duration
+     */
+    formatDuration(timeInSeconds) {
+        const hours = Math.floor(timeInSeconds / 3600);
+        const minutes = Math.floor((timeInSeconds % 3600) / 60);
+        const seconds = timeInSeconds % 60;
+
+        const durationParts = [];
+        if (hours > 0) {
+            durationParts.push(`${hours}h`);
+        }
+        if (minutes > 0) {
+            durationParts.push(`${minutes}m`);
+        }
+        if (seconds > 0 && hours === 0) {
+            // Only show seconds if less than an hour
+            durationParts.push(`${seconds}s`);
+        }
+
+        return durationParts.length > 0 ? durationParts.join(" ") : "0s";
+    }
 
     /**
      * @inheritdoc
